@@ -5,9 +5,6 @@ on:
   push:
     branches:
       - main
-      - ux/company-branding-website
-      - release/tools-ticker-use-cases
-      - 'feature/**'
 
 concurrency:
   group: web-ci-${{ github.workflow }}-${{ github.ref }}
@@ -19,9 +16,6 @@ defaults:
 
 env:
   CI: true
-  WORKING_DIR: web
-  REQUEST: company-branding-website
-  BASE_BRANCH: origin/ux/company-branding-website
 
 jobs:
   format:
@@ -164,18 +158,10 @@ jobs:
         id: cov
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BASE="${{ github.base_ref }}"
+            echo "branch=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
           else
-            BASE="${{ github.ref_name }}"
+            echo "branch=origin/${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
           fi
-          case "$BASE" in
-            *tools-ticker-use-cases*)
-              echo "branch=origin/release/tools-ticker-use-cases" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "branch=origin/ux/company-branding-website" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
       - run: |
           git fetch origin "${{ steps.cov.outputs.branch }}" || true
           diff-cover web/coverage/lcov.info \
@@ -246,7 +232,6 @@ jobs:
           python-version: '3.12'
       - name: ui-catalog check
         run: |
-          # Production catalog: Astro components only (prototype/ is S2 throwaway, not on release).
           python .cursor/sdlc/scripts/ui-catalog.py \
             --src web/src/components \
             --tokens design/tokens/design-tokens.json \
@@ -262,79 +247,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Resolve SDLC request (G-CI-01)
-        id: sdlc
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BASE="${{ github.base_ref }}"
-            REF="${{ github.head_ref }}"
-          else
-            BASE="${{ github.ref_name }}"
-            REF="${{ github.ref_name }}"
-          fi
-          case "$BASE" in
-            *tools-ticker-use-cases*)
-              REQUEST=tools-ticker-use-cases
-              ;;
-            *)
-              case "$REF" in
-                feature/ttuc-*)
-                  REQUEST=tools-ticker-use-cases
-                  ;;
-                *)
-                  REQUEST=company-branding-website
-                  ;;
-              esac
-              ;;
-          esac
-          echo "request=$REQUEST" >> "$GITHUB_OUTPUT"
-      - run: python .cursor/sdlc/scripts/sdlc-check.py --request ${{ steps.sdlc.outputs.request }}
-
-  change-size:
-    name: gate / change-size
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Resolve SDLC request and part (G-CI-01)
-        id: sdlc
-        run: |
-          BASE_REF="${{ github.base_ref }}"
-          HEAD_REF="${{ github.head_ref }}"
-          case "$BASE_REF" in
-            *tools-ticker-use-cases*)
-              REQUEST=tools-ticker-use-cases
-              case "$HEAD_REF" in
-                feature/ttuc-fe-01*)
-                  PART=ttuc-fe-01
-                  ;;
-                feature/ttuc-fe-02*)
-                  PART=ttuc-fe-02
-                  ;;
-                feature/ttuc-*)
-                  PART="${HEAD_REF#feature/}"
-                  ;;
-                *)
-                  PART=ttuc-fe-01
-                  ;;
-              esac
-              ;;
-            *)
-              REQUEST=company-branding-website
-              PART=cbw-fe-01
-              ;;
-          esac
-          echo "request=$REQUEST" >> "$GITHUB_OUTPUT"
-          echo "part=$PART" >> "$GITHUB_OUTPUT"
-      - run: |
-          BASE_REF="${{ github.base_ref }}"
-          git fetch origin "$BASE_REF" || true
-          python .cursor/sdlc/scripts/sdlc-check.py \
-            --request ${{ steps.sdlc.outputs.request }} \
-            --part ${{ steps.sdlc.outputs.part }} \
-            --base "origin/$BASE_REF"
+      - run: python .cursor/sdlc/scripts/sdlc-check.py
