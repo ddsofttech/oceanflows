@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Real estate actors workflow</title>
+    <style>
+      :root {
+        --ground: #f3f7f8;
+        --panel: color-mix(in srgb, #fff 60%, transparent);
+        --panel-2: #fff;
+        --line: #d8a560;
+        --edge: #8fa3b5;
+        --accent: #0891b2;
+        --accent-deep: #0e7490;
+        --agent: #0891b2;
+        --agent-tint: #0891b2;
+        --gate: #f59e0b;
+        --gate-deep: #b45309;
+        --gate-ink: #451a03;
+        --gate-tint: #f59e0b;
+        --human: #7c3aed;
+        --human-tint: #7c3aed;
+        --ink: #1f2d3a;
+        --muted: #5b6b78;
+        --trace: color-mix(in srgb, var(--accent) 70%, #cfe3e8);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--ground);
+        color: var(--ink);
+        font:
+          400 12px/1.35 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- stage ---------- */
+      .map {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+      }
+      .map > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      .frame {
+        fill: none;
+        stroke: none;
+      }
+
+      /* edges */
+      .edge {
+        fill: none;
+        stroke: var(--edge);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        transition: stroke 0.5s ease;
+      }
+      .edge.trace {
+        stroke: var(--trace);
+        stroke-width: 1.8;
+      }
+      .arrow {
+        fill: var(--edge);
+        transition: fill 0.5s ease;
+      }
+      .arrow.trace {
+        fill: var(--trace);
+      }
+      .arrow.hot {
+        fill: var(--accent);
+      }
+      .flow {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        filter: url(#soft);
+      }
+      .link {
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 1.3;
+        stroke-dasharray: 2.5 3.5;
+        stroke-linecap: round;
+        transition: stroke 0.3s ease;
+      }
+      .link.live {
+        stroke: var(--gate);
+        stroke-width: 1.8;
+      }
+      .link-arrow {
+        fill: var(--line);
+        transition: fill 0.3s ease;
+      }
+      .link-arrow.live {
+        fill: var(--gate);
+      }
+
+      /* gate branch labels */
+      .blabel rect {
+        fill: #fff;
+        stroke: var(--edge);
+        stroke-width: 0.8;
+        transition:
+          fill 0.3s ease,
+          stroke 0.3s ease;
+      }
+      .blabel text {
+        font-size: 6.8px;
+        font-weight: 700;
+        fill: var(--muted);
+        transition: fill 0.3s ease;
+      }
+      .blabel > g {
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .blabel.pick rect {
+        fill: var(--gate);
+        stroke: var(--gate);
+      }
+      .blabel.pick text {
+        fill: var(--gate-ink);
+      }
+      .blabel.pick > g {
+        transform: scale(1.18);
+      }
+
+      /* moving token */
+      .token {
+        fill: var(--accent);
+        filter: url(#glow);
+      }
+      .token-core {
+        fill: #fff;
+      }
+      .trail {
+        fill: var(--accent);
+      }
+      .msg rect {
+        fill: var(--ink);
+      }
+      .msg text {
+        font-size: 6.6px;
+        font-weight: 650;
+        fill: var(--ground);
+      }
+
+      /* nodes */
+      .node {
+        transition: opacity 0.4s ease;
+      }
+      .stage.has-active .node:not(.on):not(.assist) {
+        opacity: 0.55;
+      }
+      .node__body {
+        transform-origin: 0 0;
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* running node: its own border becomes a single loading arc */
+      .node.on .ring {
+        stroke: color-mix(in srgb, var(--accent) 22%, var(--ground));
+      }
+      .orbit {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        opacity: 0;
+        transform-origin: 0 0;
+        transition: opacity 0.25s ease;
+      }
+      .node.on .orbit {
+        opacity: 1;
+      }
+      .ring {
+        stroke: var(--line);
+        stroke-width: 1.6;
+        transition:
+          stroke 0.35s ease,
+          stroke-width 0.35s ease;
+      }
+      .node.on .ring {
+        stroke-width: 2.4;
+      }
+      .node.assist .ring {
+        stroke: var(--gate);
+        stroke-width: 1.6;
+      }
+      .halo {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 1;
+        opacity: 0;
+        transform-origin: 0 0;
+      }
+      .shadow {
+        fill: var(--accent);
+        opacity: 0;
+        filter: url(#halo);
+        transition: opacity 0.4s ease;
+      }
+      .shadow,
+      .halo {
+        display: none;
+      }
+      .icon {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .name {
+        font-size: 8.4px;
+        font-weight: 700;
+        fill: var(--ink);
+      }
+      .node.assist .hint {
+        fill: var(--gate-deep);
+      }
+      .hint {
+        font-size: 7.2px;
+        font-weight: 650;
+        fill: var(--accent-deep);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .node.on .hint,
+      .node.assist .hint {
+        opacity: 1;
+      }
+      .sub {
+        font-size: 6.6px;
+        font-weight: 600;
+        fill: var(--muted);
+      }
+
+      .ring.c-customer {
+        fill: var(--human);
+      }
+      .ring.c-realtor {
+        fill: var(--gate);
+      }
+      .ring.c-assistant,
+      .ring.c-analyst,
+      .ring.c-market {
+        fill: var(--agent);
+      }
+      .ring {
+        stroke: #fff !important;
+        filter: drop-shadow(0 2px 2px rgba(15, 40, 60, 0.18));
+      }
+      .icon {
+        color: #fff;
+      }
+      .is-customer .orbit {
+        stroke: var(--human);
+      }
+      .is-realtor .orbit {
+        stroke: var(--gate);
+      }
+      .node.assist .ring {
+        stroke: #fff !important;
+      }
+      /* realtor reviewing: steady (non-spinning) amber ring */
+      .node.assist .orbit {
+        opacity: 1;
+        stroke-dasharray: none;
+        animation: none !important;
+      }
+      .ai-badge circle {
+        fill: #fff;
+        stroke: var(--agent);
+        stroke-width: 1.2;
+      }
+      .ai-badge text {
+        font-size: 5.2px;
+        font-weight: 800;
+        fill: var(--agent);
+      }
+
+      /* gates */
+      .node--gate .halo {
+        stroke: var(--gate);
+      }
+      .node--gate .shadow {
+        fill: var(--gate);
+      }
+      .diamond {
+        fill: var(--gate);
+        stroke: var(--gate);
+        stroke-width: 1.6;
+        transition:
+          fill 0.35s ease,
+          stroke-width 0.35s ease;
+      }
+      .node.on .diamond {
+        fill: #e08a00;
+        stroke-width: 1.6;
+      }
+      .scan {
+        fill: none;
+        stroke: var(--gate);
+        stroke-width: 0.9;
+        stroke-dasharray: 3 4;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .node.on .scan {
+        opacity: 0.6;
+      }
+      .gate-k {
+        font-size: 5.4px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        fill: var(--gate-ink);
+      }
+      .gate-n {
+        font-size: 11px;
+        font-weight: 800;
+        fill: var(--gate-ink);
+      }
+      .verdict {
+        font-size: 11px;
+        font-weight: 800;
+        fill: var(--gate);
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .node.decided .verdict {
+        opacity: 1;
+      }
+      .node.on .gate-k,
+      .node.on .gate-n,
+      .node.on .verdict {
+        fill: var(--gate-ink);
+      }
+      .node.decided .gate-n,
+      .node.decided .gate-k {
+        opacity: 0;
+      }
+
+      /* end */
+      .end-ring {
+        fill: #fff;
+        stroke: var(--muted);
+        stroke-width: 1.4;
+      }
+      .end-dot {
+        fill: var(--muted);
+      }
+      .node.on .end-ring {
+        stroke: var(--accent);
+        stroke-width: 2;
+      }
+      .node.on .end-dot {
+        fill: var(--accent);
+      }
+
+        @keyframes pulse {
+          0%,
+          100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.4;
+          }
+        }
+        @keyframes halo {
+          0% {
+            transform: scale(1);
+            opacity: 0.35;
+          }
+          100% {
+            transform: scale(1.4);
+            opacity: 0;
+          }
+        }
+        @keyframes orbit {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+        .node.on .orbit {
+          animation: orbit 1.2s linear infinite;
+        }
+        @keyframes march {
+          to {
+            stroke-dashoffset: -18;
+          }
+        }
+        .node.on .scan {
+          animation: march 0.7s linear infinite;
+        }
+        .link.live {
+          animation: march 0.6s linear infinite reverse;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .node__body,
+        .blabel > g {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="map" aria-hidden="true">
+      <svg
+        class="stage"
+        id="stage"
+        viewBox="0 0 320 420"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
+            <feGaussianBlur stdDeviation="2.6" result="b"></feGaussianBlur>
+            <feMerge>
+              <feMergeNode in="b"></feMergeNode>
+              <feMergeNode in="SourceGraphic"></feMergeNode>
+            </feMerge>
+          </filter>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="1.4" result="b"></feGaussianBlur>
+            <feMerge>
+              <feMergeNode in="b"></feMergeNode>
+              <feMergeNode in="SourceGraphic"></feMergeNode>
+            </feMerge>
+          </filter>
+          <filter id="halo" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="6"></feGaussianBlur>
+          </filter>
+        </defs>
+        <rect
+          class="frame"
+          x="4"
+          y="12"
+          width="310"
+          height="402"
+          rx="14"
+        ></rect>
+        <g id="links"></g>
+        <g id="edges"></g>
+        <g id="flows"></g>
+        <g id="labels"></g>
+        <g id="nodes"></g>
+        <g id="fx"></g>
+      </svg>
+    </div>
+    <script>
+      (function () {
+        var rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var NS = "http://www.w3.org/2000/svg";
+        var stage = document.getElementById("stage");
+        var layers = {
+          links: document.getElementById("links"),
+          edges: document.getElementById("edges"),
+          flows: document.getElementById("flows"),
+          labels: document.getElementById("labels"),
+          nodes: document.getElementById("nodes"),
+          fx: document.getElementById("fx"),
+        };
+
+        function el(tag, attrs, parent) {
+          var n = document.createElementNS(NS, tag);
+          for (var k in attrs) n.setAttribute(k, attrs[k]);
+          if (parent) parent.appendChild(n);
+          return n;
+        }
+
+        var ICONS = {
+          customer:
+            '<circle cx="12" cy="8" r="3.5"/><path d="M5.5 19.5c.6-3.3 3.2-5 6.5-5s5.9 1.7 6.5 5"/>',
+          assistant:
+            '<rect x="6" y="8" width="12" height="10" rx="3"/><circle cx="9.5" cy="13" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13" r="1.1" fill="currentColor" stroke="none"/><path d="M12 8V5M9.5 5h5"/>',
+          realtor:
+            '<circle cx="12" cy="7.5" r="3.3"/><path d="M5.5 19.5c.6-3.3 3.2-5 6.5-5s5.9 1.7 6.5 5"/><path d="M12 14.6l-1.1 1.6 1.1 3.3 1.1-3.3z" fill="currentColor"/>',
+          analyst:
+            '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>',
+          market:
+            '<path d="M4 19h16"/><path d="M6 16l4-5 3.5 3L18 8"/><path d="M14.5 8H18v3.5"/>',
+        };
+
+        /* ---------- graph ---------- */
+        var NODES = {
+          C: {
+            kind: "actor",
+            x: 196,
+            y: 54,
+            r: 20,
+            chip: "customer",
+            name: ["Customer"],
+            side: "top",
+          },
+          A: {
+            kind: "actor",
+            x: 196,
+            y: 152,
+            r: 20,
+            chip: "assistant",
+            name: ["Real estate", "assistant"],
+            side: "right",
+            ai: true,
+          },
+          P: {
+            kind: "actor",
+            x: 178,
+            y: 272,
+            r: 20,
+            chip: "analyst",
+            icon: "assistant",
+            name: ["Property", "analyst"],
+            ai: true,
+          },
+          M: {
+            kind: "actor",
+            x: 266,
+            y: 272,
+            r: 20,
+            chip: "market",
+            icon: "assistant",
+            name: ["Market", "analyst"],
+            ai: true,
+          },
+          G1: {
+            kind: "gate",
+            x: 128,
+            y: 222,
+            r: 20,
+            n: "1",
+            sub: "Draft review",
+          },
+          G2: {
+            kind: "gate",
+            x: 128,
+            y: 350,
+            r: 20,
+            n: "2",
+            sub: "Report review",
+          },
+          E: { kind: "end", x: 128, y: 402, r: 7 },
+          R: {
+            kind: "actor",
+            x: 40,
+            y: 286,
+            r: 22,
+            chip: "realtor",
+            name: ["Realtor"],
+            sub: "human approver",
+          },
+        };
+
+        var EDGES = {
+          ca: { from: "C", to: "A", d: "M 196 54 L 196 152" },
+          ag1: { from: "A", to: "G1", d: "M 196 152 Q 155 180 128 222" },
+          g1a: { from: "G1", to: "A", d: "M 128 222 Q 172 196 196 152" },
+          g1c: {
+            from: "G1",
+            to: "C",
+            d: "M 128 222 C 108 150, 116 68, 196 54",
+          },
+          g1p: { from: "G1", to: "P", d: "M 128 222 Q 148 262 178 272" },
+          ap: { from: "A", to: "P", d: "M 196 152 Q 196 214 178 272" },
+          pa: { from: "P", to: "A", d: "M 178 272 Q 174 206 196 152" },
+          ma: { from: "M", to: "A", d: "M 266 272 Q 258 194 196 152" },
+          ag2: {
+            from: "A",
+            to: "G2",
+            d: "M 196 152 C 220 160, 232 178, 232 200 L 232 292 C 232 338, 196 356, 128 350",
+          },
+          pm: { from: "P", to: "M", d: "M 178 272 L 266 272" },
+          g2a: {
+            from: "G2",
+            to: "A",
+            d: "M 128 350 C 196 346, 222 330, 222 292 L 222 196 C 222 176, 212 162, 196 152",
+          },
+          g2c: {
+            from: "G2",
+            to: "C",
+            d: "M 128 350 C 168 384, 196 396, 240 396 L 272 396 C 300 396, 304 378, 304 346 L 304 100 C 304 66, 264 54, 196 54",
+          },
+          g2e: { from: "G2", to: "E", d: "M 128 350 L 128 402" },
+        };
+
+        var LINKS = {
+          G1: { d: "M 53 268 C 64 238, 82 224, 128 222" },
+          G2: { d: "M 53 304 C 64 334, 82 348, 128 350" },
+        };
+
+        /* gate branch labels: edge id -> [text, t along path, dx, dy] */
+        var BRANCH = {
+          g1p: ["Approve · search", 0.5, -24, 9],
+          g1c: ["Approve · ask customer", 0.36, -4, 0],
+          g1a: ["Revise", 0.42, 10, 3],
+          g2c: ["Approve · send", 0.28, 0, 0],
+          g2e: ["Reject", 0.55, -18, 0],
+          g2a: ["Revise", 0.22, 2, -8],
+        };
+
+        /* ---------- build ---------- */
+        function inside(id, p, pad) {
+          var n = NODES[id];
+          var dx = p.x - n.x;
+          var dy = p.y - n.y;
+          if (n.kind === "gate")
+            return Math.abs(dx) + Math.abs(dy) < n.r + pad + 2;
+          return Math.sqrt(dx * dx + dy * dy) < n.r + pad;
+        }
+
+        function trimPath(path, fromId, toId) {
+          var L = path.getTotalLength();
+          var s0 = 0;
+          while (
+            s0 < L &&
+            fromId &&
+            inside(fromId, path.getPointAtLength(s0), 3)
+          )
+            s0 += 0.5;
+          var s1 = L;
+          while (s1 > s0 && inside(toId, path.getPointAtLength(s1), 3))
+            s1 -= 0.5;
+          return { L: L, s0: s0, s1: s1 };
+        }
+
+        function arrowAt(path, s, cls, parent) {
+          var p = path.getPointAtLength(s);
+          var q = path.getPointAtLength(Math.max(0, s - 1.5));
+          var a = (Math.atan2(p.y - q.y, p.x - q.x) * 180) / Math.PI;
+          return el(
+            "path",
+            {
+              class: cls,
+              d: "M0,0 L-6,-3.2 L-6,3.2 Z",
+              transform: "translate(" + p.x + " " + p.y + ") rotate(" + a + ")",
+            },
+            parent,
+          );
+        }
+
+        function dash(m, u) {
+          var len = Math.max(0.01, (m.s1 - 4 - m.s0) * u);
+          return len + " " + (m.L + 10);
+        }
+        function applyDash(path, m, u) {
+          path.setAttribute("stroke-dasharray", dash(m, u));
+          path.setAttribute("stroke-dashoffset", -m.s0);
+        }
+
+        Object.keys(EDGES).forEach(function (id) {
+          var e = EDGES[id];
+          e.path = el("path", { class: "edge", d: e.d }, layers.edges);
+          e.m = trimPath(e.path, e.from, e.to);
+          applyDash(e.path, e.m, 1);
+          e.arrow = arrowAt(e.path, e.m.s1, "arrow", layers.edges);
+          if (BRANCH[id]) {
+            var b = BRANCH[id];
+            var p = e.path.getPointAtLength(e.m.s0 + (e.m.s1 - e.m.s0) * b[1]);
+            var g = el(
+              "g",
+              {
+                class: "blabel",
+                transform:
+                  "translate(" + (p.x + b[2]) + " " + (p.y + b[3]) + ")",
+              },
+              layers.labels,
+            );
+            var inner = el("g", {}, g);
+            var w = b[0].length * 3.55 + 8;
+            el(
+              "rect",
+              { x: -w / 2, y: -5.5, width: w, height: 11, rx: 5.5 },
+              inner,
+            );
+            var t = el(
+              "text",
+              { x: 0, y: 2.4, "text-anchor": "middle" },
+              inner,
+            );
+            t.textContent = b[0];
+            e.label = g;
+          }
+        });
+
+        Object.keys(LINKS).forEach(function (id) {
+          var k = LINKS[id];
+          k.path = el("path", { class: "link", d: k.d }, layers.links);
+          var m = trimPath(k.path, "R", id);
+          k.path.setAttribute("d", k.d);
+          k.arrow = arrowAt(k.path, m.s1, "link-arrow", layers.links);
+          /* hide the part under the realtor chip */
+          k.path.style.strokeDashoffset = "0";
+          k.m = m;
+        });
+
+        Object.keys(NODES).forEach(function (id) {
+          var n = NODES[id];
+          var g = el(
+            "g",
+            {
+              class: "node node--" + n.kind + (n.chip ? " is-" + n.chip : ""),
+              transform: "translate(" + n.x + " " + n.y + ")",
+            },
+            layers.nodes,
+          );
+          var body = el("g", { class: "node__body" }, g);
+          n.g = g;
+          if (n.kind === "actor") {
+            el("circle", { class: "shadow", r: n.r + 2 }, body);
+            el("circle", { class: "halo", r: n.r }, body);
+            el("circle", { class: "halo", r: n.r }, body);
+            var orR = n.r + 2.2;
+            var circ = 2 * Math.PI * orR;
+            el("circle", { class: "ring c-" + n.chip, r: n.r }, body);
+            el(
+              "circle",
+              {
+                class: "orbit",
+                r: orR,
+                "stroke-dasharray": circ * 0.3 + " " + circ,
+              },
+              body,
+            );
+            var s = (n.r * 1.05) / 24;
+            var ic = el(
+              "g",
+              {
+                class: "icon c-" + n.chip,
+                transform:
+                  "translate(" + -12 * s + " " + -12 * s + ") scale(" + s + ")",
+              },
+              body,
+            );
+            ic.style.fill = "none";
+            ic.innerHTML = ICONS[n.icon || n.chip];
+            if (n.ai) {
+              var bd = el(
+                "g",
+                {
+                  class: "ai-badge",
+                  transform:
+                    "translate(" + n.r * 0.74 + " " + -n.r * 0.74 + ")",
+                },
+                body,
+              );
+              el("circle", { r: 5.6 }, bd);
+              var bt = el(
+                "text",
+                { x: 0, y: 1.9, "text-anchor": "middle" },
+                bd,
+              );
+              bt.textContent = "AI";
+            }
+            var right = n.side === "right";
+            var lx = right ? n.r + 7 : 0;
+            var anchor = right ? "start" : "middle";
+            var lines = n.name.length + (n.sub ? 1 : 0) + 1;
+            var y = right ? 3 - ((lines - 1) * 9) / 2 + 4.5 : n.r + 11;
+            if (n.side === "top") y = -n.r - 6;
+            n.name.forEach(function (line) {
+              var t = el(
+                "text",
+                { class: "name", x: lx, y: y, "text-anchor": anchor },
+                g,
+              );
+              t.textContent = line;
+              y += 9;
+            });
+            if (n.sub) {
+              var st = el(
+                "text",
+                { class: "sub", x: lx, y: y, "text-anchor": anchor },
+                g,
+              );
+              st.textContent = n.sub;
+              y += 9;
+            }
+            n.hint = el(
+              "text",
+              {
+                class: "hint",
+                x: n.side === "top" ? n.r + 4 : lx,
+                y: n.side === "top" ? -n.r - 6 : y + 0.5,
+                "text-anchor": n.side === "top" ? "start" : anchor,
+              },
+              g,
+            );
+          } else if (n.kind === "gate") {
+            el(
+              "rect",
+              {
+                class: "shadow",
+                x: -16,
+                y: -16,
+                width: 32,
+                height: 32,
+                transform: "rotate(45)",
+              },
+              body,
+            );
+            el("circle", { class: "halo", r: n.r - 2 }, body);
+            el("circle", { class: "halo", r: n.r - 2 }, body);
+            el(
+              "polygon",
+              { class: "scan", points: "0,-25 25,0 0,25 -25,0" },
+              body,
+            );
+            el(
+              "polygon",
+              { class: "diamond", points: "0,-20 20,0 0,20 -20,0" },
+              body,
+            );
+            var k = el(
+              "text",
+              { class: "gate-k", x: 0, y: -4, "text-anchor": "middle" },
+              body,
+            );
+            k.textContent = "GATE";
+            var nn = el(
+              "text",
+              { class: "gate-n", x: 0, y: 8, "text-anchor": "middle" },
+              body,
+            );
+            nn.textContent = n.n;
+            n.verdict = el(
+              "text",
+              { class: "verdict", x: 0, y: 4, "text-anchor": "middle" },
+              body,
+            );
+            var sub = el(
+              "text",
+              id === "G1"
+                ? { class: "sub", x: -14, y: 30, "text-anchor": "end" }
+                : { class: "sub", x: 0, y: -27, "text-anchor": "middle" },
+              g,
+            );
+            sub.textContent = n.sub;
+          } else {
+            el("circle", { class: "shadow", r: n.r + 3 }, body);
+            el("circle", { class: "end-ring", r: n.r }, body);
+            el("circle", { class: "end-dot", r: n.r - 3.2 }, body);
+            var et = el(
+              "text",
+              { class: "name", x: n.r + 5, y: 3, "text-anchor": "start" },
+              g,
+            );
+            et.textContent = "End";
+          }
+        });
+
+        /* ---------- scenarios ---------- */
+        function N(id, hint, who, text, dwell) {
+          return {
+            t: "node",
+            id: id,
+            hint: hint,
+            who: who,
+            text: text,
+            dwell: dwell || 950,
+          };
+        }
+        function E2(a, b) {
+          return { t: "edges", list: [a, b] };
+        }
+        function E(id, msg) {
+          return { t: "edge", id: id, msg: msg };
+        }
+        function G(id, edge, verdict, text) {
+          return {
+            t: "gate",
+            id: id,
+            edge: edge,
+            verdict: verdict,
+            text: text,
+          };
+        }
+
+        /* The assistant checks every request: clear -> drafts a search plan,
+           unclear -> drafts clarifying questions. Every draft goes to the
+           realtor at Gate 1 before anything happens. */
+        var ask = [
+          N(
+            "C",
+            "Sharing request",
+            "Customer",
+            "Shares what they are looking for",
+          ),
+          E("ca", "Request"),
+          N(
+            "A",
+            "Checking request",
+            "Assistant",
+            "Checks if the request is clear",
+            900,
+          ),
+        ];
+        var draftPlan = [
+          N(
+            "A",
+            "Clear → drafting plan",
+            "Assistant",
+            "Drafts a property search plan",
+          ),
+          E("ag1", "Draft: search plan"),
+        ];
+        var draftQuestions = [
+          N(
+            "A",
+            "Unclear → drafting questions",
+            "Assistant",
+            "Drafts clarifying questions",
+          ),
+          E("ag1", "Draft: questions"),
+        ];
+        var searchApproved = [
+          G(
+            "G1",
+            "g1p",
+            "✓",
+            "Realtor approves the plan · start property search",
+          ),
+        ];
+        var analysis = [
+          N(
+            "P",
+            "Scoring listings",
+            "Property analyst",
+            "Scores matching listings against the brief",
+          ),
+          E("pm", "Shortlist"),
+          N(
+            "M",
+            "Pricing trends",
+            "Market analyst",
+            "Adds comps and neighborhood price trends",
+          ),
+          E2(E("pa", "Scored listings"), E("ma", "Market trends")),
+          N(
+            "A",
+            "Summarizing",
+            "Assistant",
+            "Summarizes both analyses for the realtor",
+          ),
+          E("ag2", "Draft: report"),
+        ];
+        var send = [
+          G("G2", "g2c", "✓", "Realtor approves · report goes to customer"),
+          N(
+            "C",
+            "Report received",
+            "Customer",
+            "Receives the approved property report",
+            1300,
+          ),
+        ];
+        var clarifyLoop = [
+          G(
+            "G1",
+            "g1c",
+            "✓",
+            "Realtor approves the questions · sent to customer",
+          ),
+          N("C", "Answering", "Customer", "Answers the clarifying questions"),
+          E("ca", "Answers"),
+          N("A", "Checking request", "Assistant", "Checks the answers", 900),
+        ];
+
+        var SCENARIOS = [
+          {
+            name: "Unclear request",
+            outcome: "delivered",
+            steps: [].concat(
+              ask,
+              draftQuestions,
+              clarifyLoop,
+              draftPlan,
+              searchApproved,
+              analysis,
+              send,
+            ),
+          },
+          {
+            name: "Revise loops",
+            outcome: "delivered",
+            steps: [].concat(
+              ask,
+              draftPlan,
+              [
+                G("G1", "g1a", "↺", "Realtor asks for revisions to the plan"),
+                N(
+                  "A",
+                  "Revising plan",
+                  "Assistant",
+                  "Tightens price range and areas",
+                ),
+                E("ag1", "Draft: revised plan"),
+              ],
+              searchApproved,
+              analysis,
+              [
+                G(
+                  "G2",
+                  "g2a",
+                  "↺",
+                  "Realtor sends the report back for revision",
+                ),
+                N(
+                  "A",
+                  "Re-briefing",
+                  "Assistant",
+                  "Routes feedback back to the analysts",
+                ),
+                E("ap", "Feedback"),
+              ],
+              analysis,
+              send,
+            ),
+          },
+          {
+            name: "Rejected",
+            outcome: "closed",
+            steps: [].concat(ask, draftPlan, searchApproved, analysis, [
+              G("G2", "g2e", "✕", "Realtor rejects · nothing is sent"),
+              N(
+                "E",
+                "",
+                "Workflow",
+                "Closed without contacting the customer",
+                1300,
+              ),
+            ]),
+          },
+          {
+            name: "Follow-up",
+            outcome: "delivered",
+            steps: [].concat(
+              ask,
+              draftPlan,
+              searchApproved,
+              analysis,
+              [
+                G(
+                  "G2",
+                  "g2a",
+                  "↺",
+                  "Realtor needs more detail from the customer",
+                ),
+                N(
+                  "A",
+                  "Drafting follow-up",
+                  "Assistant",
+                  "Drafts a follow-up question",
+                ),
+                E("ag1", "Draft: question"),
+              ],
+              clarifyLoop,
+              draftPlan,
+              searchApproved,
+              analysis,
+              send,
+            ),
+          },
+        ];
+
+        /* ---------- state helpers ---------- */
+        var token = 0;
+        var current = null;
+
+        function sleep(ms, my) {
+          return new Promise(function (res, rej) {
+            setTimeout(function () {
+              my === token ? res() : rej("stale");
+            }, ms);
+          });
+        }
+
+        function caption() {}
+
+        function setActive(ids, assistIds) {
+          ids = ids || [];
+          assistIds = assistIds || [];
+          Object.keys(NODES).forEach(function (id) {
+            var n = NODES[id];
+            n.g.classList.toggle("on", ids.indexOf(id) !== -1);
+            n.g.classList.toggle("assist", assistIds.indexOf(id) !== -1);
+          });
+          stage.classList.toggle("has-active", ids.length > 0);
+        }
+
+        function setHint(id, text) {
+          if (NODES[id].hint) NODES[id].hint.textContent = text || "";
+        }
+
+        function reset() {
+          layers.flows.innerHTML = "";
+          layers.fx.innerHTML = "";
+          Object.keys(EDGES).forEach(function (id) {
+            var e = EDGES[id];
+            e.path.classList.remove("trace");
+            e.arrow.setAttribute("class", "arrow");
+            if (e.label) e.label.classList.remove("pick");
+          });
+          Object.keys(NODES).forEach(function (id) {
+            NODES[id].g.classList.remove("decided");
+            setHint(id, "");
+          });
+          Object.keys(LINKS).forEach(function (id) {
+            LINKS[id].path.classList.remove("live");
+            LINKS[id].arrow.classList.remove("live");
+          });
+          setActive([]);
+        }
+
+        function renderStatic(sc) {
+          reset();
+          sc.steps.forEach(function (s) {
+            if (s.t === "edge") {
+              var e1 = EDGES[s.id];
+              e1.path.classList.add("trace");
+              e1.arrow.setAttribute("class", "arrow trace");
+            } else if (s.t === "edges") {
+              s.list.forEach(function (x) {
+                var e2 = EDGES[x.id];
+                e2.path.classList.add("trace");
+                e2.arrow.setAttribute("class", "arrow trace");
+              });
+            } else if (s.t === "gate") {
+              var n = NODES[s.id];
+              n.verdict.textContent = s.verdict;
+              n.g.classList.add("decided");
+              var e3 = EDGES[s.edge];
+              if (e3.label) e3.label.classList.add("pick");
+              e3.path.classList.add("trace");
+              e3.arrow.setAttribute("class", "arrow trace");
+            }
+          });
+          var last = sc.steps[sc.steps.length - 1];
+          if (last && last.t === "node") setActive([last.id]);
+          else setActive(["C"]);
+        }
+
+        function ease(u) {
+          return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        }
+
+        function travel(edgeId, msg, my) {
+          var e = EDGES[edgeId];
+          var m = e.m;
+          setActive([]);
+          stage.classList.add("has-active");
+          caption(
+            msgWho(e),
+            msg ? "Sends “" + msg + "” → " + label(e.to) : "→ " + label(e.to),
+          );
+          e.arrow.setAttribute("class", "arrow hot");
+
+          if (rm) {
+            e.path.classList.add("trace");
+            return sleep(650, my).then(function () {
+              e.arrow.setAttribute("class", "arrow trace");
+            });
+          }
+
+          var flow = el("path", { class: "flow", d: e.d }, layers.flows);
+          applyDash(flow, m, 0);
+          var tg = el("g", {}, layers.fx);
+          var trail = [];
+          for (var i = 0; i < 7; i++) {
+            trail.push(
+              el(
+                "circle",
+                { class: "trail", r: 3.4 - i * 0.4, opacity: 0.5 - i * 0.065 },
+                tg,
+              ),
+            );
+          }
+          var tok = el("circle", { class: "token", r: 4.6 }, tg);
+          var core = el("circle", { class: "token-core", r: 1.8 }, tg);
+          var mg = null;
+          if (msg) {
+            mg = el("g", { class: "msg" }, tg);
+            var w = msg.length * 3.45 + 9;
+            el(
+              "rect",
+              { x: -w / 2, y: -19, width: w, height: 10.5, rx: 5.25 },
+              mg,
+            );
+            var mt = el(
+              "text",
+              { x: 0, y: -11.6, "text-anchor": "middle" },
+              mg,
+            );
+            mt.textContent = msg;
+          }
+          var span = m.s1 - m.s0;
+          var dur = Math.max(650, Math.min(1500, span * 7.5));
+
+          return new Promise(function (res, rej) {
+            var t0 = performance.now();
+            function frame(now) {
+              if (my !== token) {
+                tg.remove();
+                flow.remove();
+                return rej("stale");
+              }
+              var u = Math.min(1, (now - t0) / dur);
+              var k = ease(u);
+              var p = e.path.getPointAtLength(m.s0 + span * k);
+              tok.setAttribute("cx", p.x);
+              tok.setAttribute("cy", p.y);
+              core.setAttribute("cx", p.x);
+              core.setAttribute("cy", p.y);
+              trail.forEach(function (c, i) {
+                var kk = Math.max(0, ease(Math.max(0, u - (i + 1) * 0.022)));
+                var q = e.path.getPointAtLength(m.s0 + span * kk);
+                c.setAttribute("cx", q.x);
+                c.setAttribute("cy", q.y);
+              });
+              if (mg)
+                mg.setAttribute(
+                  "transform",
+                  "translate(" + p.x + " " + p.y + ")",
+                );
+              applyDash(flow, m, k);
+              if (u < 1) {
+                requestAnimationFrame(frame);
+              } else {
+                tg.remove();
+                e.path.classList.add("trace");
+                flow.style.transition = "opacity 0.6s ease";
+                flow.style.opacity = "0";
+                setTimeout(function () {
+                  flow.remove();
+                }, 650);
+                e.arrow.setAttribute("class", "arrow trace");
+                res();
+              }
+            }
+            requestAnimationFrame(frame);
+          });
+        }
+
+        function label(id) {
+          return {
+            C: "Customer",
+            A: "Assistant",
+            P: "Property analyst",
+            M: "Market analyst",
+            G1: "Gate 1",
+            G2: "Gate 2",
+            E: "End",
+            R: "Realtor",
+          }[id];
+        }
+        function msgWho(e) {
+          return label(e.from);
+        }
+
+        async function gate(step, my) {
+          var n = NODES[step.id];
+          var link = LINKS[step.id];
+          setActive([step.id], ["R"]);
+          setHint("R", "Reviewing " + (step.id === "G1" ? "draft" : "report"));
+          link.path.classList.add("live");
+          link.arrow.classList.add("live");
+          caption(label(step.id), "Waiting on realtor review…");
+          await sleep(rm ? 1100 : 1500, my);
+          n.verdict.textContent = step.verdict;
+          n.g.classList.add("decided");
+          var e = EDGES[step.edge];
+          if (e.label) e.label.classList.add("pick");
+          caption(label(step.id), step.text);
+          await sleep(650, my);
+          link.path.classList.remove("live");
+          link.arrow.classList.remove("live");
+          setHint("R", "");
+          await travel(step.edge, null, my);
+          n.g.classList.remove("decided");
+          if (e.label) e.label.classList.remove("pick");
+        }
+
+        async function play(index) {
+          if (rm) return;
+          var my = ++token;
+          var sc = SCENARIOS[index % SCENARIOS.length];
+          reset();
+          await sleep(500, my);
+          for (var i = 0; i < sc.steps.length; i++) {
+            var s = sc.steps[i];
+            if (s.t === "node") {
+              setActive([s.id]);
+              setHint(s.id, s.hint);
+              caption(s.who, s.text);
+              await sleep(s.dwell, my);
+              setHint(s.id, "");
+            } else if (s.t === "edges") {
+              await Promise.all(
+                s.list.map(function (x) {
+                  return travel(x.id, x.msg, my);
+                }),
+              );
+            } else if (s.t === "edge") {
+              await travel(s.id, s.msg, my);
+            } else {
+              await gate(s, my);
+            }
+          }
+          setActive([]);
+          await sleep(1800, my);
+          play(index + 1);
+        }
+
+        function start() {
+          if (rm) {
+            renderStatic(SCENARIOS[0]);
+            return;
+          }
+          play(0).catch(function () {});
+        }
+        /* swallow stale-run rejections from chained plays */
+        window.addEventListener("unhandledrejection", function (ev) {
+          if (ev.reason === "stale") ev.preventDefault();
+        });
+        start();
+      })();
+    </script>
+  </body>
+</html>

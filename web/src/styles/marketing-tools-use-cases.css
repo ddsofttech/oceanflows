@@ -36,6 +36,12 @@
   will-change: transform;
 }
 
+/* WCAG 2.2.2: moving content must be pausable — hover or keyboard focus stops the loop */
+.tools-ticker__marquee:hover .tools-ticker__track,
+.tools-ticker__marquee:focus-within .tools-ticker__track {
+  animation-play-state: paused;
+}
+
 .tools-ticker__list {
   display: flex;
   align-items: center;
@@ -107,10 +113,16 @@
 }
 
 @media (width >= 900px) {
+  /* Demo left: demo 4fr, other column 5fr (demo is 4/5 of other). */
   .use-case-row {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
     gap: var(--space-6);
     padding: var(--space-6);
+  }
+
+  /* Demo right: other 5fr, demo 4fr. */
+  .use-case-row--demo-right {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
   }
 }
 
@@ -129,11 +141,13 @@
 }
 
 .use-case-row__demo:has(.use-case-chat),
-.use-case-row__demo:has(.use-case-website) {
+.use-case-row__demo:has(.use-case-website),
+.use-case-row__demo:has(.use-case-workflow) {
   padding: var(--space-4);
 }
 
-.use-case-row__demo:has(.use-case-website) {
+.use-case-row__demo:has(.use-case-website),
+.use-case-row__demo:has(.use-case-workflow) {
   min-height: 380px;
 }
 
@@ -233,6 +247,52 @@
 }
 
 .use-case-row:not(.use-case-row--idle) .use-case-website__frame {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.use-case-workflow {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5.2;
+  height: auto;
+  min-height: 360px;
+  background: #f3f7f8;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.use-case-workflow__idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-5);
+  text-align: center;
+  font-size: var(--text-caption-size);
+  color: var(--color-text-secondary);
+  z-index: 1;
+}
+
+.use-case-row:not(.use-case-row--idle) .use-case-workflow__idle {
+  display: none;
+}
+
+.use-case-workflow__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.use-case-row:not(.use-case-row--idle) .use-case-workflow__frame {
   opacity: 1;
   pointer-events: auto;
   visibility: visible;
