@@ -1,0 +1,21 @@
+---
+/**
+ * @component RealEstateDemo
+ * @purpose Animated multi-agent real estate workflow (decorative iframe)
+ * @props (none)
+ * @states idle, loaded, reduced-motion-static
+ */
+const demoSrc = "/demos/real-estate-workflow.html";
+---
+
+<div class="use-case-workflow" data-demo-root>
+  <p class="use-case-workflow__idle" data-demo-idle>
+    Demo loads when this row scrolls into view.
+  </p>
+  <iframe
+    class="use-case-workflow__frame"
+    title="Decorative illustration: real estate agent workflow (not interactive)"
+    data-src={demoSrc}
+    loading="lazy"
+    tabindex="-1"></iframe>
+</div>

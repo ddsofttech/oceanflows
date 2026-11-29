@@ -14,7 +14,7 @@ Request: `tools-ticker-use-cases`. One section per release point, newest first.
 
 ### Release notes
 
-- **User-facing:** Home shows a scrolling **tools ticker** immediately below Services and an interactive **Use cases** section (four workflows with copy-first layout and lazy demos).
+- **User-facing:** Home shows a scrolling **tools ticker** immediately below Services and an interactive **Use cases** section (four workflows with alternating demo-left / demo-right layout and lazy demos).
 - **Technical:**
   - `ttuc-fe-01`: `ToolsTicker`, `UseCaseStack`, `use-case-lazy.js`, `marketing-tools-use-cases.css`; SITE-AC-16/17, BR-05/06, NFR-04/12.
   - `ttuc-fe-02`: Playwright regression + axe on `/` for ticker, use cases, reduce-motion (SITE-NFR-02, SITE-AC-N04).

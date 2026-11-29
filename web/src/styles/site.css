@@ -455,17 +455,6 @@ a:hover {
     transition: none;
   }
 }
-.hero-banner__eyebrow {
-  font-size: var(--text-caption-size);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-action-primary);
-  margin: 0 0 var(--space-3);
-}
-[data-theme="dark"] .hero-banner__eyebrow {
-  color: var(--color-brand-cyan);
-}
 .hero-banner__brand-line {
   margin: 0 0 var(--space-3);
   font-family: var(--font-display);
@@ -597,7 +586,8 @@ main > section + section {
 }
 .section-heading .muted {
   margin: var(--space-3) 0 0;
-  max-width: min(40rem, 100%);
+  max-width: none;
+  width: 100%;
 }
 .consultation-cta {
   margin-top: var(--space-6);

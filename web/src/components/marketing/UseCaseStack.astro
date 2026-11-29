@@ -1,7 +1,7 @@
 ---
 /**
  * @component UseCaseStack
- * @purpose Five use-case rows; Web development row is copy left / demo right (D4 layout)
+ * @purpose Three use-case rows; Web development row is demo on the right (D4 layout)
  * @props (none)
  * @states default, row-idle, row-active, reduced-motion-static
  * @story docs/tools-ticker-use-cases/prototype/stories/use-cases-default.html
@@ -9,7 +9,7 @@
 import "../../styles/marketing-tools-use-cases.css";
 import CustomerSupportDemo from "./CustomerSupportDemo.astro";
 import WebDevelopmentDemo from "./WebDevelopmentDemo.astro";
-import UseCaseDemoPlaceholder from "./UseCaseDemoPlaceholder.astro";
+import RealEstateDemo from "./RealEstateDemo.astro";
 
 const customerSupportBenefits = [
   "Understands your products, services, pricing, policies, FAQs, and business information.",
@@ -31,28 +31,14 @@ const webDevelopmentBenefits = [
   "Extends the website with AI assistants, bookings, and follow-ups when you are ready.",
 ] as const;
 
-const otherCases = [
-  {
-    variant: "sales" as const,
-    tag: "Sales",
-    title: "Lead qualification & follow-up",
-    summary:
-      "Score new website and email inquiries, draft a first response, and route high-intent leads so nothing sits unanswered.",
-  },
-  {
-    variant: "operations" as const,
-    tag: "Operations",
-    title: "Internal knowledge assistant",
-    summary:
-      "Let staff ask questions against SOPs, pricing sheets, and past decisions — with links back to the source documents.",
-  },
-  {
-    variant: "automation" as const,
-    tag: "Automation",
-    title: "Booking & follow-up workflows",
-    summary:
-      "Connect scheduling, reminders, and post-visit follow-ups so appointments and next steps stay consistent without extra admin.",
-  },
+const realEstateBenefits = [
+  "Collects customer requests from your website, email, and text messages in one place.",
+  "Searches listings and matches them to the customer’s budget, location, size, and must-have criteria.",
+  "Analyzes the market for the area, monthly or annually, including price trends, inventory, and days on market.",
+  "Evaluates each property’s condition, accessibility, amenities, nearby schools, and rental potential.",
+  "Compares every option against the customer’s needs and the market research, and ranks the ones worth considering.",
+  "Suggests a best price to offer with the reasoning behind it, for the agent to review before it reaches the customer.",
+  "Follows up with the customer until they find the right property, then hands off to the realtor for viewings and offers.",
 ] as const;
 ---
 
@@ -73,7 +59,7 @@ const otherCases = [
     </div>
   </article>
   <article
-    class="use-case-row use-case-row--idle use-case-row--copy-first"
+    class="use-case-row use-case-row--idle use-case-row--demo-right"
     data-lazy-demo
   >
     <div class="use-case-row__copy">
@@ -92,22 +78,22 @@ const otherCases = [
       <WebDevelopmentDemo />
     </div>
   </article>
-  {
-    otherCases.map((item) => (
-      <article class="use-case-row use-case-row--idle" data-lazy-demo>
-        <div class="use-case-row__demo" aria-hidden="true">
-          <div data-demo-root>
-            <UseCaseDemoPlaceholder variant={item.variant} />
-          </div>
-        </div>
-        <div class="use-case-row__copy">
-          <p class="use-case-row__tag">{item.tag}</p>
-          <h3 class="use-case-row__title">{item.title}</h3>
-          <p class="use-case-row__summary">{item.summary}</p>
-        </div>
-      </article>
-    ))
-  }
+  <article class="use-case-row use-case-row--idle" data-lazy-demo>
+    <div class="use-case-row__demo" aria-hidden="true">
+      <RealEstateDemo />
+    </div>
+    <div class="use-case-row__copy">
+      <p class="use-case-row__tag">Real estate</p>
+      <h3 class="use-case-row__title">Property search &amp; advisory agents</h3>
+      <p class="use-case-row__hook">
+        A team of AI agents that finds, analyzes, and recommends properties, then
+        follows up until the customer finds the right one.
+      </p>
+      <ol class="use-case-row__benefits">
+        {realEstateBenefits.map((item) => <li>{item}</li>)}
+      </ol>
+    </div>
+  </article>
 </div>
 
 <script is:inline src="/scripts/use-case-lazy.js"></script>
