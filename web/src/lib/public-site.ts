@@ -16,7 +16,6 @@ export function publicSiteConfig() {
   const publicEmail =
     trimPublicEnv("PUBLIC_PUBLIC_EMAIL") ?? DEFAULT_PUBLIC_EMAIL;
   const phone = trimPublicEnv("PUBLIC_PUBLIC_PHONE");
-  const linkedInUrl = trimPublicEnv("PUBLIC_LINKEDIN_URL");
   const turnstileSiteKey = trimPublicEnv("PUBLIC_TURNSTILE_SITE_KEY");
   const isProd = import.meta.env.PROD;
 
@@ -27,7 +26,6 @@ export function publicSiteConfig() {
   return {
     publicEmail,
     phone,
-    linkedInUrl,
     turnstileSiteKey,
     bookingUrl: resolvedBookingUrl,
     bookingAvailable,
