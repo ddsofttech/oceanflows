@@ -11,6 +11,7 @@ import "../styles/reveal.css";
 import "../styles/dark-approach.css";
 import "../styles/dark-chrome.css";
 import CloudflareWebAnalytics from "./CloudflareWebAnalytics.astro";
+import DialogflowMessenger from "./DialogflowMessenger.astro";
 import SiteMeta from "./SiteMeta.astro";
 
 interface Props {
@@ -35,6 +36,7 @@ const { title, description, skipTarget = "#home" } = Astro.props;
     <slot />
     <slot name="footer" />
     <script is:inline src="/scripts/site.js"></script>
+    <DialogflowMessenger />
     <CloudflareWebAnalytics />
   </body>
 </html>

@@ -1,0 +1,138 @@
+<link
+  rel="stylesheet"
+  href="https://www.gstatic.com/dialogflow-console/fast/df-messenger/prod/v1/themes/df-messenger-default.css"
+/>
+<script
+  is:inline
+  src="https://www.gstatic.com/dialogflow-console/fast/df-messenger/prod/v1/df-messenger.js"
+></script>
+<df-messenger
+  project-id="dd-agents-518514"
+  agent-id="f2177631-4dac-4fb7-9b80-940f5c99a883"
+  language-code="en"
+  max-query-length="-1"
+  storage-option="none"
+>
+  <df-messenger-chat-bubble
+    chat-title="Support Assistant"
+    chat-collapse-icon="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"
+  >
+  </df-messenger-chat-bubble>
+</df-messenger>
+<button type="button" class="df-new-session" hidden>Start new session</button>
+<script>
+  const messenger = document.querySelector("df-messenger") as HTMLElement & {
+    startNewSession(): void;
+  };
+  const button = document.querySelector<HTMLButtonElement>(".df-new-session")!;
+  const findInShadow = <T extends Element>(
+    root: ParentNode,
+    selector: string,
+  ): T | null =>
+    root.querySelector<T>(selector) ??
+    [...root.querySelectorAll("*")]
+      .filter((el) => el.shadowRoot)
+      .map((el) => findInShadow<T>(el.shadowRoot!, selector))
+      .find(Boolean) ??
+    null;
+
+  button.addEventListener("click", () => messenger.startNewSession());
+  window.addEventListener("df-chat-open-changed", (event) => {
+    const { isOpen } = (event as CustomEvent<{ isOpen: boolean }>).detail;
+    button.hidden = !isOpen;
+    if (isOpen) {
+      findInShadow<SVGElement>(messenger, "#send-icon")?.style.setProperty(
+        "transform",
+        "scale(1.25)",
+      );
+      const inputContent = findInShadow<HTMLElement>(
+        messenger,
+        ".input-content-wrapper",
+      );
+      if (inputContent) {
+        inputContent.style.display = "flex";
+        inputContent.style.alignItems = "center";
+      }
+    }
+  });
+</script>
+<style>
+  df-messenger {
+    z-index: 999;
+    position: fixed;
+    --df-messenger-primary-color: var(--color-action-primary);
+    --df-messenger-focus-color: var(--color-border-focus);
+    --df-messenger-font-family: var(--font-body);
+    --df-messenger-font-color: var(--color-text-primary);
+    --df-messenger-chat-border: 1px solid var(--color-border-default);
+    --df-messenger-chat-border-radius: var(--radius-lg);
+    --df-messenger-chat-window-height: min(480px, calc(100vh - 120px));
+    --df-messenger-chat-window-box-shadow: 0 12px 32px rgb(11 23 70 / 0.18);
+
+    --df-messenger-chat-bubble-size: 56px;
+    --df-messenger-chat-bubble-icon-size: 28px;
+    --df-messenger-chat-collapse-icon-size: 22px;
+    --df-messenger-chat-bubble-background: var(--color-action-primary);
+    --df-messenger-chat-bubble-icon-color: var(--color-text-inverse);
+
+    --df-messenger-titlebar-background: var(--color-action-primary);
+    --df-messenger-titlebar-font-color: var(--color-text-inverse);
+    --df-messenger-titlebar-padding: 0 12px;
+    --df-messenger-titlebar-title-font-family: var(--font-display);
+    --df-messenger-titlebar-title-font-size: 15px;
+    --df-messenger-titlebar-title-font-weight: 600;
+    --df-messenger-titlebar-title-line-height: 1.2;
+
+    --df-messenger-chat-background: var(--color-surface-ground);
+    --df-messenger-chat-overflow: hidden auto;
+    --df-messenger-message-font-family: var(--font-body);
+    --df-messenger-message-bot-background: var(--color-surface-card);
+    --df-messenger-message-bot-border: 1px solid var(--color-border-default);
+    --df-messenger-message-bot-font-color: var(--color-text-primary);
+    --df-messenger-message-user-background: var(--color-action-primary);
+    --df-messenger-message-user-font-color: var(--color-text-inverse);
+    --df-messenger-message-border-radius: var(--radius-md);
+
+    --df-messenger-input-background: var(--color-surface-card);
+    --df-messenger-input-padding: 7px 8px;
+    --df-messenger-input-gutter: auto;
+    --df-messenger-input-border-top: 1px solid var(--color-border-default);
+    --df-messenger-input-font-family: var(--font-body);
+    --df-messenger-input-font-color: var(--color-text-primary);
+    --df-messenger-input-box-border: 1px solid var(--color-border-input);
+    --df-messenger-input-box-focus-border: 1px solid var(--color-border-focus);
+    --df-messenger-input-box-border-radius: var(--radius-md);
+    --df-messenger-input-box-padding: 14px 12px;
+    --df-messenger-input-box-focus-padding: 14px 12px;
+    --df-messenger-send-icon-color: var(--color-action-primary);
+    --df-messenger-send-icon-color-hover: var(--color-action-primary-hover);
+    --df-messenger-send-icon-color-active: var(--color-action-primary);
+    --df-messenger-send-icon-offset-y: -2px;
+    bottom: 16px;
+    right: 16px;
+  }
+
+  .df-new-session {
+    z-index: 999;
+    position: fixed;
+    bottom: 28px;
+    right: 84px;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-action-primary);
+    color: var(--color-text-inverse);
+    font: 500 var(--text-label-size) / var(--text-label-lh) var(--font-body);
+    cursor: pointer;
+    transition: background var(--motion-fast) var(--motion-ease);
+  }
+
+  .df-new-session:hover {
+    background: var(--color-action-primary-hover);
+  }
+
+  .df-new-session:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+</style>
